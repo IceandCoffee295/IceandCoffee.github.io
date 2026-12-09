@@ -85,7 +85,42 @@ a { color: inherit; }
 body.admin .lock { background: var(--sky); border-color: var(--sky); color: var(--on-ink); }
 
 /* ── Hero ── */
-.hero { padding: clamp(4rem, 12vw, 9rem) var(--pad) clamp(3rem, 7vw, 5rem); }
+.hero { padding: clamp(4rem, 12vw, 9rem) var(--pad) clamp(3rem, 7vw, 5rem); position: relative; isolation: isolate; }
+
+/* header background image */
+.hero-bg {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  background-size: cover; background-repeat: no-repeat; background-position: center 50%;
+  opacity: 0; transition: opacity .7s ease; --dim: .6;
+}
+.hero-bg.on { opacity: 1; }
+.hero-bg::before, .hero-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+/* darkening so the title stays readable (stronger on the left, where the text is) */
+.hero-bg::before {
+  opacity: var(--dim);
+  background: linear-gradient(90deg, rgba(22,23,22,1) 0%, rgba(22,23,22,.8) 40%, rgba(22,23,22,.35) 100%);
+}
+/* soft fade into the page at the bottom */
+.hero-bg::after { background: linear-gradient(to bottom, rgba(22,23,22,.35) 0%, transparent 30%, transparent 60%, var(--bg) 100%); }
+body.admin:not(.has-hero) .hero { box-shadow: inset 0 0 0 1.5px rgba(222,193,255,.22); }
+.hero-tools {
+  position: absolute; right: var(--pad); bottom: 1.1rem; z-index: 2; display: none;
+  align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 2 * var(--pad));
+  font-size: .76rem; color: var(--taupe);
+}
+body.admin .hero-tools { display: flex; }
+.hero-tools .ht-btn, .hero-tools button {
+  border: 1px solid var(--line); border-radius: 4px; padding: .45rem .8rem; font: inherit; cursor: pointer;
+  background: rgba(34,36,34,.92); color: var(--ink); white-space: nowrap;
+}
+.hero-tools .ht-btn { background: var(--lavender); border-color: var(--lavender); color: #fff; }
+.hero-tools .ht-btn:hover { background: var(--mauve); border-color: var(--mauve); color: var(--on-ink); }
+.hero-tools button:hover { border-color: var(--ink); }
+.hero-tools .ht-adj { display: none; align-items: center; gap: .7rem; background: rgba(34,36,34,.92); border: 1px solid var(--line); border-radius: 4px; padding: .3rem .7rem; }
+body.has-hero .hero-tools .ht-adj { display: inline-flex; }
+body.has-hero .hero-tools .ht-tip { display: none; }
+.hero-tools .ht-adj label { display: inline-flex; align-items: center; gap: .4rem; }
+.hero-tools input[type=range] { width: 90px; accent-color: var(--lavender); }
 .kicker { font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--mauve); margin-bottom: 1.4rem; }
 .hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3.2rem, 11vw, 8rem); line-height: 1; letter-spacing: -.01em; }
 .hero h1 .en { color: var(--mauve); position: relative; display: inline-block; }
@@ -451,6 +486,16 @@ dialog p { line-height: 1.8; color: var(--taupe); margin-bottom: 1.4rem; font-si
 
 <!-- HERO -->
 <header class="hero" id="top">
+  <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+  <div class="hero-tools">
+    <span class="ht-tip">Header image: use a wide picture, about 2400 × 900 px</span>
+    <label class="ht-btn"><span id="heroAddLbl">Add header image</span><input type="file" id="heroFile" accept="image/*" hidden></label>
+    <span class="ht-adj">
+      <label>Position <input type="range" id="heroY" min="0" max="100" value="50"></label>
+      <label>Darkness <input type="range" id="heroDim" min="0" max="95" value="60"></label>
+    </span>
+    <button class="ht-rm" id="heroRemove" hidden>Remove</button>
+  </div>
   <p class="kicker">Illustrator · Designer · Creative Thinker</p>
   <h1>그림<span class="en">Caffeine</span></h1>
   <p class="roman">Geu-rim Caffeine</p>
@@ -1467,6 +1512,64 @@ async function openStats() {
 $("statsBtn").onclick = openStats;
 $("statsClose").onclick = () => $("statsDlg").close();
 
+// ── header background image (stored in site/hero) ──
+let heroData = null;
+function paintHero() {
+  const bg = $("heroBg"), has = !!(heroData && heroData.src);
+  document.body.classList.toggle("has-hero", has);
+  $("heroAddLbl").textContent = has ? "Change header image" : "Add header image";
+  $("heroRemove").hidden = !has;
+  if (!has) { bg.classList.remove("on"); bg.style.backgroundImage = ""; return; }
+  const y = heroData.y == null ? 50 : heroData.y, dim = heroData.dim == null ? 60 : heroData.dim;
+  if (bg.dataset.src !== heroData.src) { bg.style.backgroundImage = 'url("' + heroData.src + '")'; bg.dataset.src = heroData.src; }
+  bg.style.backgroundPosition = "center " + y + "%";
+  bg.style.setProperty("--dim", dim / 100);
+  $("heroY").value = y; $("heroDim").value = dim;
+  requestAnimationFrame(() => bg.classList.add("on"));
+}
+function watchHero() {
+  onSnapshot(doc(db, "site", "hero"), snap => { heroData = snap.exists() ? snap.data() : null; paintHero(); }, err => console.warn("header image", err));
+}
+async function compressWide(file) {
+  const bmp = await createImageBitmap(file);
+  for (const max of [3000, 2600, 2200, 1800]) {
+    const sc = Math.min(1, max / bmp.width);
+    const w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#161716"; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(bmp, 0, 0, w, h);
+    for (const q of [0.9, 0.84, 0.78, 0.7, 0.62]) {
+      const url = c.toDataURL("image/jpeg", q);
+      if (url.length < 950000) return { url, w, h };
+    }
+  }
+  throw new Error("too large");
+}
+$("heroFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    toast("Uploading header image…", true);
+    const { url, w, h } = await compressWide(f);
+    await setDoc(doc(db, "site", "hero"), { src: url, w, h, y: heroData && heroData.y != null ? heroData.y : 50, dim: heroData && heroData.dim != null ? heroData.dim : 60 });
+    toast("Header image updated ✓");
+  } catch (err) { console.error(err); toast("Could not upload the header image"); }
+  e.target.value = "";
+});
+let heroSaveT;
+function heroSlide(key, el) {
+  el.addEventListener("input", () => { if (!heroData) return; heroData[key] = +el.value; paintHero(); });
+  el.addEventListener("change", () => {
+    if (!heroData) return;
+    clearTimeout(heroSaveT);
+    heroSaveT = setTimeout(() => updateDoc(doc(db, "site", "hero"), { [key]: +el.value }).catch(err => { console.error(err); toast("Could not save"); }), 150);
+  });
+}
+heroSlide("y", $("heroY")); heroSlide("dim", $("heroDim"));
+$("heroRemove").onclick = async () => {
+  if (!confirm("Remove the header image?")) return;
+  try { await deleteDoc(doc(db, "site", "hero")); toast("Header image removed"); } catch (err) { console.error(err); toast("Could not remove"); }
+};
+
 // ── admin UI ──
 function setAdmin(on, email) {
   isAdmin = on;
@@ -1524,6 +1627,8 @@ if (configured) {
       snap => { loaded = true; items = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
       err => { console.error(err); toast("Could not load the gallery"); }
     );
+
+    watchHero();
 
     onAuthStateChanged(auth, user => {
       if (!user) {                                   // visitors get a silent anonymous id (for likes + visit counts)
