@@ -470,6 +470,82 @@ dialog p { line-height: 1.8; color: var(--taupe); margin-bottom: 1.4rem; font-si
   .lb-stage { inset: 3.4rem .5rem 5.4rem; }
   .lb .p, .lb .n { top: auto; bottom: 2.9rem; transform: none; z-index: 3; }
 }
+
+/* ── fun: section tabs ── */
+.tabs { position: relative; gap: .35rem .4rem; }
+.tab {
+  position: relative; z-index: 1; padding: .5rem 1.05rem; border: 0; border-radius: 999px;
+  transition: color .25s, transform .35s cubic-bezier(.3,1.6,.5,1);
+}
+.tab:hover { color: var(--ink); transform: translateY(-2px); }
+.tab:active { transform: scale(.93); }
+.tab.on { color: var(--mauve); border-bottom-color: transparent; }
+.tab small {
+  display: inline-block; min-width: 1.5em; padding: .05rem .4rem; margin-left: .4rem; border-radius: 999px;
+  background: rgba(238,233,244,.07); opacity: 1; color: var(--taupe); font-size: .7rem;
+  transition: background .25s, color .25s, transform .35s cubic-bezier(.3,1.6,.5,1);
+}
+.tab:hover small { transform: scale(1.12) rotate(-4deg); }
+.tab.on small { background: var(--mauve); color: var(--on-ink); animation: countPop .5s cubic-bezier(.3,1.7,.5,1); }
+@keyframes countPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.tab-ink {
+  position: absolute; z-index: 0; left: 0; top: 0; border-radius: 999px; pointer-events: none;
+  background: rgba(222,193,255,.1); border: 1px solid rgba(222,193,255,.4);
+  box-shadow: 0 0 18px -4px rgba(222,193,255,.35);
+}
+.tab-ink.move { transition: transform .5s cubic-bezier(.3,1.35,.5,1), width .5s cubic-bezier(.3,1.35,.5,1), height .3s; }
+.tab::after {
+  content: ''; position: absolute; left: 50%; bottom: .2rem; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--sky); transform: translateX(-50%) scale(0); transition: transform .3s cubic-bezier(.3,1.8,.5,1);
+}
+.tab:hover:not(.on)::after { transform: translateX(-50%) scale(1); }
+
+/* ── fun: contact ── */
+.contact .btns .btn {
+  position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .4s cubic-bezier(.3,1.6,.5,1), box-shadow .3s, border-color .3s, color .25s, background .3s;
+}
+.contact .btns .btn::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform .7s ease;
+}
+.contact .btns .btn:hover::before { transform: translateX(120%); }
+.contact .btns .btn::after {
+  content: '↗'; display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: bottom;
+  transform: translate(-4px, 4px); transition: max-width .35s, opacity .25s, margin .35s, transform .35s cubic-bezier(.3,1.6,.5,1);
+}
+.contact .btns .btn:hover::after { max-width: 1.2em; opacity: 1; margin-left: .45em; transform: none; }
+.contact .btns .btn:hover { transform: translateY(-5px) rotate(-1.5deg); }
+.contact .btns .btn:nth-child(even):hover { transform: translateY(-5px) rotate(1.5deg); }
+.contact .btns .btn:active { transform: scale(.95); transition-duration: .1s; }
+#igBtn:hover { color: #fff; border-color: transparent; background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af); box-shadow: 0 14px 30px -12px rgba(221,42,123,.75); }
+#xBtn:hover { color: #0b0b0b; border-color: #fff; background: #fff; box-shadow: 0 14px 30px -12px rgba(255,255,255,.45); }
+#vgenBtn:hover { color: var(--on-ink); border-color: var(--sky); background: var(--sky); box-shadow: 0 14px 30px -12px rgba(92,200,255,.7); }
+#ytBtn:hover { color: #fff; border-color: #ff0033; background: #ff0033; box-shadow: 0 14px 30px -12px rgba(255,0,51,.7); }
+.contact .mail {
+  border-bottom: 0; padding-bottom: .2rem;
+  background: linear-gradient(var(--mauve), var(--mauve)) left bottom / 0% 2px no-repeat,
+              linear-gradient(rgba(238,233,244,.3), rgba(238,233,244,.3)) left bottom / 100% 1px no-repeat;
+  transition: color .25s, background-size .45s cubic-bezier(.3,1,.4,1);
+}
+.contact .mail:hover { background-size: 100% 2px, 100% 1px; }
+/* pop in when the contact section scrolls into view */
+.contact.anim:not(.in) .btns .btn, .contact.anim:not(.in) .mail, .contact.anim:not(.in) h2 { opacity: 0; }
+.contact.in h2 { animation: riseIn .7s cubic-bezier(.2,.8,.2,1) backwards; }
+.contact.in .mail { animation: riseIn .7s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+.contact.in .btns .btn { animation: btnIn .65s cubic-bezier(.3,1.6,.5,1) backwards; }
+.contact.in .btns .btn:nth-child(1) { animation-delay: .25s; }
+.contact.in .btns .btn:nth-child(2) { animation-delay: .35s; }
+.contact.in .btns .btn:nth-child(3) { animation-delay: .45s; }
+.contact.in .btns .btn:nth-child(4) { animation-delay: .55s; }
+.contact.in .btns .btn:nth-child(5) { animation-delay: .65s; }
+@keyframes btnIn { from { opacity: 0; transform: translateY(24px) scale(.85) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab, .tab small, .tab-ink.move, .contact .btns .btn, .contact .btns .btn::before { transition: none !important; }
+  .contact.in h2, .contact.in .mail, .contact.in .btns .btn, .tab.on small { animation: none !important; }
+}
 </style>
 </head>
 <body>
@@ -806,6 +882,7 @@ function render() {
   };
   mk("all", "All", all.length);
   CATS.forEach(c => mk(c.id, c.name, all.filter(x => catOf(x) === c.id).length));
+  placeTabInk();
 
   $("count").textContent = configured && !loaded ? "" : configured ? (all.length + (all.length === 1 ? " piece" : " pieces")) : "Sample layout";
   $("empty").hidden = !(configured && loaded && all.length === 0);
@@ -1591,6 +1668,33 @@ $("heroRemove").onclick = async () => {
   if (!confirm("Remove the header image?")) return;
   try { await deleteDoc(doc(db, "site", "hero")); toast("Header image removed"); } catch (err) { console.error(err); toast("Could not remove"); }
 };
+
+// ── fun: sliding highlight behind the active section tab ──
+let inkPrev = null;
+function placeTabInk() {
+  const tabs = $("tabs"), on = tabs.querySelector(".tab.on");
+  if (!on) return;
+  let ink = tabs.querySelector(".tab-ink");
+  if (!ink) { ink = document.createElement("span"); ink.className = "tab-ink"; tabs.prepend(ink); }
+  const put = r => { ink.style.width = r.w + "px"; ink.style.height = r.h + "px"; ink.style.transform = "translate(" + r.x + "px," + r.y + "px)"; };
+  const r = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight };
+  if (inkPrev && (inkPrev.x !== r.x || inkPrev.w !== r.w || inkPrev.y !== r.y)) {
+    ink.classList.remove("move"); put(inkPrev); void ink.offsetWidth;
+    ink.classList.add("move"); put(r);
+  } else put(r);
+  inkPrev = r;
+}
+window.addEventListener("resize", () => { inkPrev = null; placeTabInk(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { inkPrev = null; placeTabInk(); });
+
+// ── fun: contact section pops in when scrolled into view ──
+(() => {
+  const el = $("contact");
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.classList.add("anim");
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { el.classList.add("in"); io.disconnect(); } }), { threshold: 0.2 });
+  io.observe(el);
+})();
 
 // ── admin UI ──
 function setAdmin(on, email) {
