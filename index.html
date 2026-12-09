@@ -546,6 +546,41 @@ dialog p { line-height: 1.8; color: var(--taupe); margin-bottom: 1.4rem; font-si
   .tab, .tab small, .tab-ink.move, .contact .btns .btn, .contact .btns .btn::before { transition: none !important; }
   .contact.in h2, .contact.in .mail, .contact.in .btns .btn, .tab.on small { animation: none !important; }
 }
+
+/* ── background images for About + Contact (same idea as the header) ── */
+.about { --sbg: var(--bg); }
+.contact { --sbg: var(--mat); }
+.about, .contact { position: relative; isolation: isolate; }
+.sec-bg {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden; background-color: var(--sbg);
+  background-size: cover; background-repeat: no-repeat; background-position: 50% 50%;
+  opacity: 0; transition: opacity .7s ease; --dim: .6;
+}
+.sec-bg.on { opacity: 1; }
+.sec-bg::before, .sec-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.sec-bg::before { opacity: var(--dim); background: linear-gradient(90deg, rgba(22,23,22,1) 0%, rgba(22,23,22,.85) 45%, rgba(22,23,22,.35) 100%); }
+.sec-bg::after { background: linear-gradient(to bottom, var(--sbg) 0%, transparent 22%, transparent 75%, var(--sbg) 100%); }
+body.admin .about:not(.has-bg), body.admin .contact:not(.has-bg) { box-shadow: inset 0 0 0 1.5px rgba(222,193,255,.14); }
+.sec-tools {
+  position: absolute; right: var(--pad); bottom: 1.1rem; z-index: 2; display: none;
+  align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 2 * var(--pad));
+  font-size: .76rem; color: var(--taupe);
+}
+body.admin .sec-tools { display: flex; }
+.contact .sec-tools { bottom: 4.6rem; }
+.sec-tools .ht-btn, .sec-tools button {
+  border: 1px solid var(--line); border-radius: 4px; padding: .45rem .8rem; font: inherit; cursor: pointer;
+  background: rgba(34,36,34,.92); color: var(--ink); white-space: nowrap;
+}
+.sec-tools .ht-btn { background: var(--lavender); border-color: var(--lavender); color: #fff; }
+.sec-tools .ht-btn:hover { background: var(--mauve); border-color: var(--mauve); color: var(--on-ink); }
+.sec-tools button:hover { border-color: var(--ink); }
+.sec-tools .ht-adj { display: none; align-items: center; gap: .7rem; background: rgba(34,36,34,.92); border: 1px solid var(--line); border-radius: 4px; padding: .3rem .7rem; }
+.has-bg > .sec-tools .ht-adj { display: inline-flex; }
+.has-bg > .sec-tools .ht-tip { display: none; }
+.sec-tools .ht-adj label { display: inline-flex; align-items: center; gap: .4rem; }
+.sec-tools input[type=range] { width: 80px; accent-color: var(--lavender); }
+@media (max-width: 760px) { .sec-tools, .contact .sec-tools { position: static; margin-top: 1.5rem; } }
 </style>
 </head>
 <body>
@@ -1696,6 +1731,72 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { in
   io.observe(el);
 })();
 
+// ── background images for About + Contact (stored in site/about, site/contact) ──
+function makeBgSlot(name, sec, label) {
+  const bg = document.createElement("div"); bg.className = "sec-bg"; bg.setAttribute("aria-hidden", "true");
+  const tools = document.createElement("div"); tools.className = "sec-tools";
+  tools.innerHTML = '<span class="ht-tip"></span>'
+    + '<label class="ht-btn"><span class="ht-lbl"></span><input type="file" accept="image/*" hidden></label>'
+    + '<span class="ht-adj">'
+    + '<label>Zoom <input type="range" data-k="z" min="40" max="250" value="100"></label>'
+    + '<label>Left/right <input type="range" data-k="x" min="0" max="100" value="50"></label>'
+    + '<label>Up/down <input type="range" data-k="y" min="0" max="100" value="50"></label>'
+    + '<label>Darkness <input type="range" data-k="dim" min="0" max="95" value="60"></label>'
+    + '</span><button class="ht-rm" hidden>Remove</button>';
+  tools.querySelector(".ht-tip").textContent = label + " background: use a wide picture, about 2400 × 1200 px";
+  sec.prepend(bg); sec.append(tools);
+  let data = null, saveT;
+  const lbl = tools.querySelector(".ht-lbl"), rm = tools.querySelector(".ht-rm"), file = tools.querySelector("input[type=file]");
+  const ranges = [...tools.querySelectorAll("input[type=range]")];
+  const val = (k, d) => (data && data[k] != null ? data[k] : d);
+  const DEF = { x: 50, y: 50, z: 100, dim: 60 };
+  function size() {
+    if (!data || !data.src) return;
+    const W = bg.clientWidth, H = bg.clientHeight, iw = data.w, ih = data.h, z = val("z", 100) / 100;
+    if (!iw || !ih || !W || !H) { bg.style.backgroundSize = z === 1 ? "cover" : (z * 100) + "%"; return; }
+    const sc = Math.max(W / iw, H / ih) * z;
+    bg.style.backgroundSize = Math.round(iw * sc) + "px " + Math.round(ih * sc) + "px";
+  }
+  function paint() {
+    const has = !!(data && data.src);
+    sec.classList.toggle("has-bg", has);
+    lbl.textContent = (has ? "Change " : "Add ") + label.toLowerCase() + " background";
+    rm.hidden = !has;
+    if (!has) { bg.classList.remove("on"); bg.style.backgroundImage = ""; bg.dataset.src = ""; return; }
+    if (bg.dataset.src !== data.src) { bg.style.backgroundImage = 'url("' + data.src + '")'; bg.dataset.src = data.src; }
+    size();
+    bg.style.backgroundPosition = val("x", 50) + "% " + val("y", 50) + "%";
+    bg.style.setProperty("--dim", val("dim", 60) / 100);
+    ranges.forEach(r => { r.value = val(r.dataset.k, DEF[r.dataset.k]); });
+    requestAnimationFrame(() => bg.classList.add("on"));
+  }
+  ranges.forEach(r => {
+    const k = r.dataset.k;
+    r.addEventListener("input", () => { if (!data) return; data[k] = +r.value; paint(); });
+    r.addEventListener("change", () => {
+      if (!data) return;
+      clearTimeout(saveT);
+      saveT = setTimeout(() => updateDoc(doc(db, "site", name), { [k]: +r.value }).catch(err => { console.error(err); toast("Could not save"); }), 150);
+    });
+  });
+  file.addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      toast("Uploading " + label.toLowerCase() + " background…", true);
+      const { url, w, h } = await compressWide(f);
+      await setDoc(doc(db, "site", name), { src: url, w, h, x: 50, y: 50, z: 100, dim: val("dim", 60) });
+      toast(label + " background updated ✓");
+    } catch (err) { console.error(err); toast("Could not upload that image"); }
+    e.target.value = "";
+  });
+  rm.onclick = async () => {
+    if (!confirm("Remove the " + label.toLowerCase() + " background image?")) return;
+    try { await deleteDoc(doc(db, "site", name)); toast("Background removed"); } catch (err) { console.error(err); toast("Could not remove"); }
+  };
+  window.addEventListener("resize", size);
+  onSnapshot(doc(db, "site", name), snap => { data = snap.exists() ? snap.data() : null; paint(); }, err => console.warn(name + " background", err));
+}
+
 // ── admin UI ──
 function setAdmin(on, email) {
   isAdmin = on;
@@ -1755,6 +1856,8 @@ if (configured) {
     );
 
     watchHero();
+    makeBgSlot("about", $("about"), "About");
+    makeBgSlot("contact", $("contact"), "Contact");
 
     onAuthStateChanged(auth, user => {
       if (!user) {                                   // visitors get a silent anonymous id (for likes + visit counts)
