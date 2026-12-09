@@ -120,7 +120,8 @@ body.admin .hero-tools { display: flex; }
 body.has-hero .hero-tools .ht-adj { display: inline-flex; }
 body.has-hero .hero-tools .ht-tip { display: none; }
 .hero-tools .ht-adj label { display: inline-flex; align-items: center; gap: .4rem; }
-.hero-tools input[type=range] { width: 90px; accent-color: var(--lavender); }
+.hero-tools input[type=range] { width: 80px; accent-color: var(--lavender); }
+.hero-bg { background-color: var(--bg); }
 .kicker { font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--mauve); margin-bottom: 1.4rem; }
 .hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3.2rem, 11vw, 8rem); line-height: 1; letter-spacing: -.01em; }
 .hero h1 .en { color: var(--mauve); position: relative; display: inline-block; }
@@ -491,7 +492,9 @@ dialog p { line-height: 1.8; color: var(--taupe); margin-bottom: 1.4rem; font-si
     <span class="ht-tip">Header image: use a wide picture, about 2400 × 900 px</span>
     <label class="ht-btn"><span id="heroAddLbl">Add header image</span><input type="file" id="heroFile" accept="image/*" hidden></label>
     <span class="ht-adj">
-      <label>Position <input type="range" id="heroY" min="0" max="100" value="50"></label>
+      <label>Zoom <input type="range" id="heroZ" min="40" max="250" value="100"></label>
+      <label>Left/right <input type="range" id="heroX" min="0" max="100" value="50"></label>
+      <label>Up/down <input type="range" id="heroY" min="0" max="100" value="50"></label>
       <label>Darkness <input type="range" id="heroDim" min="0" max="95" value="60"></label>
     </span>
     <button class="ht-rm" id="heroRemove" hidden>Remove</button>
@@ -1520,13 +1523,26 @@ function paintHero() {
   $("heroAddLbl").textContent = has ? "Change header image" : "Add header image";
   $("heroRemove").hidden = !has;
   if (!has) { bg.classList.remove("on"); bg.style.backgroundImage = ""; return; }
-  const y = heroData.y == null ? 50 : heroData.y, dim = heroData.dim == null ? 60 : heroData.dim;
+  const v = (k, d) => heroData[k] == null ? d : heroData[k];
+  const y = v("y", 50), x = v("x", 50), z = v("z", 100), dim = v("dim", 60);
   if (bg.dataset.src !== heroData.src) { bg.style.backgroundImage = 'url("' + heroData.src + '")'; bg.dataset.src = heroData.src; }
-  bg.style.backgroundPosition = "center " + y + "%";
+  sizeHero();
+  bg.style.backgroundPosition = x + "% " + y + "%";
   bg.style.setProperty("--dim", dim / 100);
-  $("heroY").value = y; $("heroDim").value = dim;
+  $("heroY").value = y; $("heroX").value = x; $("heroZ").value = z; $("heroDim").value = dim;
   requestAnimationFrame(() => bg.classList.add("on"));
 }
+// zoom 100 = image just covers the header; lower zooms out (shows more of the picture), higher zooms in
+function sizeHero() {
+  const bg = $("heroBg");
+  if (!heroData || !heroData.src) return;
+  const W = bg.clientWidth, H = bg.clientHeight, iw = heroData.w, ih = heroData.h;
+  const z = (heroData.z == null ? 100 : heroData.z) / 100;
+  if (!iw || !ih || !W || !H) { bg.style.backgroundSize = z === 1 ? "cover" : (z * 100) + "%"; return; }
+  const sc = Math.max(W / iw, H / ih) * z;
+  bg.style.backgroundSize = Math.round(iw * sc) + "px " + Math.round(ih * sc) + "px";
+}
+window.addEventListener("resize", sizeHero);
 function watchHero() {
   onSnapshot(doc(db, "site", "hero"), snap => { heroData = snap.exists() ? snap.data() : null; paintHero(); }, err => console.warn("header image", err));
 }
@@ -1550,7 +1566,7 @@ $("heroFile").addEventListener("change", async e => {
   try {
     toast("Uploading header image…", true);
     const { url, w, h } = await compressWide(f);
-    await setDoc(doc(db, "site", "hero"), { src: url, w, h, y: heroData && heroData.y != null ? heroData.y : 50, dim: heroData && heroData.dim != null ? heroData.dim : 60 });
+    await setDoc(doc(db, "site", "hero"), { src: url, w, h, x: 50, y: 50, z: 100, dim: heroData && heroData.dim != null ? heroData.dim : 60 });
     toast("Header image updated ✓");
   } catch (err) { console.error(err); toast("Could not upload the header image"); }
   e.target.value = "";
@@ -1564,7 +1580,7 @@ function heroSlide(key, el) {
     heroSaveT = setTimeout(() => updateDoc(doc(db, "site", "hero"), { [key]: +el.value }).catch(err => { console.error(err); toast("Could not save"); }), 150);
   });
 }
-heroSlide("y", $("heroY")); heroSlide("dim", $("heroDim"));
+heroSlide("y", $("heroY")); heroSlide("x", $("heroX")); heroSlide("z", $("heroZ")); heroSlide("dim", $("heroDim"));
 $("heroRemove").onclick = async () => {
   if (!confirm("Remove the header image?")) return;
   try { await deleteDoc(doc(db, "site", "hero")); toast("Header image removed"); } catch (err) { console.error(err); toast("Could not remove"); }
