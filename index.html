@@ -21,6 +21,7 @@ window.SITE = {
   contactEmail: "jsyang1231@gmail.com",
   instagram: "https://www.instagram.com/geurim_caffeine/",
   x: "https://x.com/GeurimCaffeine",
+  vgen: "https://vgen.co/geurim_caffeine",
   firebase: {
     apiKey: "AIzaSyAk-nH6Mi2yVZI1CePfSCgvahLOFJ-SAhc",
     authDomain: "geurim-caffeine.firebaseapp.com",
@@ -545,6 +546,7 @@ dialog p { line-height: 1.8; color: var(--taupe); margin-bottom: 1.4rem; font-si
   <div class="btns">
     <a class="btn ghost" id="igBtn" href="#" target="_blank" rel="noopener">Instagram · @geurim_caffeine</a>
     <a class="btn ghost" id="xBtn" href="#" target="_blank" rel="noopener">X · @GeurimCaffeine</a>
+    <a class="btn ghost" id="vgenBtn" href="https://vgen.co/geurim_caffeine" target="_blank" rel="noopener">VGen · geurim_caffeine</a>
   </div>
 </section>
 
@@ -620,6 +622,7 @@ $("mailBtn").href = "mailto:" + S.contactEmail;
 $("mailBtn").textContent = S.contactEmail;
 $("igBtn").href = S.instagram;
 $("xBtn").href = S.x;
+if (S.vgen) $("vgenBtn").href = S.vgen;
 
 // toast
 let tt;
